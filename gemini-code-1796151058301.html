@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Qualitative Analyse – Probenauswertung</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-light: #dbeafe;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --ok: #15803d;
+      --warn: #b45309;
+      --bad: #b91c1c;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); }
+    .container { max-width: 540px; margin: 0 auto; }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 18px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 16px; border: 1px solid #e2e8f0;
+    }
+    h1 { font-size: 1.25rem; margin: 0 0 4px 0; }
+    .subtitle { font-size: 0.88rem; color: var(--muted); margin-bottom: 16px; }
+    label.field-label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; }
+    input[type="text"], textarea {
+      width: 100%; padding: 11px 12px; border: 1.5px solid var(--border);
+      border-radius: 10px; font-size: 1rem; margin-bottom: 14px;
+    }
+    input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    .section-title {
+      font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--muted); font-weight: 700; margin: 12px 0 8px 0;
+    }
+    .ion-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    .ion-btn {
+      border: 1.5px solid var(--border); background: #fff; border-radius: 10px;
+      padding: 12px 6px; text-align: center; font-weight: 600; font-size: 0.98rem;
+      cursor: pointer; user-select: none; transition: all 0.12s ease;
+    }
+    .ion-btn.selected {
+      background: var(--primary-light); border-color: var(--primary); color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .btn-primary {
+      width: 100%; background: var(--primary); color: #fff; border: none;
+      padding: 14px; border-radius: 12px; font-size: 1.05rem; font-weight: 700;
+      cursor: pointer; margin-top: 8px;
+    }
+    .btn-secondary {
+      width: 100%; background: #e2e8f0; color: var(--text); border: none;
+      padding: 10px; border-radius: 10px; font-size: 0.9rem; font-weight: 600;
+      cursor: pointer; margin-top: 8px;
+    }
+    .btn-danger {
+      width: 100%; background: #fee2e2; color: var(--bad); border: 1px solid #fecaca;
+      padding: 10px; border-radius: 10px; font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; margin-top: 12px;
+    }
+    .result-box { display: none; text-align: center; }
+    .lock-banner {
+      display: none; background: #fef3c7; color: var(--warn); border: 1px solid #fde68a;
+      border-radius: 10px; padding: 10px; font-size: 0.88rem; font-weight: 600; margin-bottom: 12px;
+    }
+    .grade-badge {
+      display: inline-block; font-size: 2.4rem; font-weight: 800;
+      padding: 10px 28px; border-radius: 16px; margin: 10px 0;
+    }
+    .grade-1 { background: #dcfce7; color: var(--ok); }
+    .grade-2, .grade-3 { background: #fef3c7; color: var(--warn); }
+    .grade-4, .grade-5, .grade-6 { background: #fee2e2; color: var(--bad); }
+    .solution-box {
+      background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px;
+      padding: 12px; margin-top: 12px; text-align: left; font-size: 0.92rem;
+    }
+    .diff-box {
+      background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px;
+      padding: 10px 12px; margin-top: 8px; text-align: left; font-size: 0.88rem; color: var(--bad);
+    }
+    .sync-status {
+      font-size: 0.85rem; font-weight: 600; margin-top: 10px; padding: 8px;
+      border-radius: 8px; background: #eff6ff; color: var(--primary);
+    }
+    .receipt {
+      background: #f1f5f9; border-radius: 10px; padding: 12px; font-size: 0.85rem;
+      text-align: left; margin-top: 10px; border: 1px dashed #94a3b8; word-break: break-all;
+    }
+    .admin-toggle {
+      text-align: center; font-size: 0.78rem; color: #94a3b8; margin-top: 24px; cursor: pointer;
+    }
+    #adminPanel { display: none; }
+    code { background: #e2e8f0; padding: 2px 5px; border-radius: 4px; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- SCHÜLER-ANSICHT -->
+  <div class="card" id="studentCard">
+    <h1>Qualitative Ionenanalyse</h1>
+    <div class="subtitle">Probennummer eingeben und nachgewiesene Ionen auswählen (nur 1 Versuch pro Probe)</div>
+
+    <label class="field-label" for="studentName">Name / Gruppe</label>
+    <input type="text" id="studentName" placeholder="z. B. Gruppe 3 – Müller / Schmidt" />
+
+    <label class="field-label" for="sampleId">Probennummer</label>
+    <input type="text" id="sampleId" placeholder="z. B. 101" inputmode="numeric" />
+
+    <div class="section-title">Kationen (5)</div>
+    <div class="ion-grid" id="cationGrid"></div>
+
+    <div class="section-title">Anionen (6)</div>
+    <div class="ion-grid" id="anionGrid"></div>
+
+    <button class="btn-primary" onclick="evaluateSample()">Probe verbindlich absenden</button>
+  </div>
+
+  <!-- ERGEBNIS-KARTE -->
+  <div class="card result-box" id="resultCard">
+    <div class="lock-banner" id="lockBanner">Diese Probennummer wurde auf diesem Gerät bereits abgegeben. Es wird das gespeicherte Erst-Ergebnis angezeigt.</div>
+    <div style="font-size:0.9rem; color:var(--muted);">Bewertung für <strong id="resName"></strong> (Probe <strong id="resSample"></strong>)</div>
+    <div id="gradeBadge" class="grade-badge">Note 1</div>
+    <div id="errorText" style="font-size:1.05rem; font-weight:600; margin-bottom:6px;">0 Fehler</div>
+    <div id="selectedSummary" style="font-size:0.88rem; color:var(--muted);"></div>
+
+    <div class="solution-box" id="solutionBox"></div>
+    <div class="diff-box" id="diffBox" style="display:none;"></div>
+    <div class="sync-status" id="syncStatus"></div>
+
+    <div class="receipt" id="receiptBox"></div>
+    <button class="btn-secondary" onclick="copyReceipt()">Ergebniszeile für Excel kopieren</button>
+    <button class="btn-secondary" onclick="resetForm()">Andere Probennummer eingeben</button>
+  </div>
+
+  <!-- LEHRER-GENERATOR (für Excel Copy-Paste) -->
+  <div class="admin-toggle" onclick="toggleAdmin()">Lehrer-Setup (Excel-Proben importieren)</div>
+  <div class="card" id="adminPanel">
+    <h2 style="font-size:1.05rem; margin-top:0;">Probenliste aus Excel verschlüsseln</h2>
+    <p style="font-size:0.85rem; color:var(--muted);">
+      Spalte A = Probennummer, Spalten B–L = <code>Na, Ca, K, Mg, NH4, Cl, SO4, Acetat, CO3, NO3, PO4</code> (mit <code>1</code>/<code>0</code> oder <code>x</code>):
+    </p>
+    <textarea id="excelPaste" rows="6" placeholder="101	1	0	1	0	0	1	0	0	0	0	0&#10;102	0	1	0	1	0	0	1	0	0	1	0"></textarea>
+    <button class="btn-primary" onclick="generateHashes()">Proben-Hashes erzeugen</button>
+    <textarea id="hashOutput" rows="6" readonly style="margin-top:10px; font-family:monospace; font-size:0.8rem;" placeholder="Hier erscheint der fertige Code für die HTML-Datei..."></textarea>
+
+    <button class="btn-danger" onclick="clearDeviceLocks()">Abgabe-Sperre auf diesem Gerät zurücksetzen</button>
+  </div>
+
+</div>
+
+<script>
+  // =========================================================================
+  // 1. GOOGLE APPS SCRIPT WEB-APP-URL HIER EINFÜGEN
+  // =========================================================================
+  const GOOGLE_SCRIPT_URL = "HIER_DEINE_WEB_APP_URL_EINFUEGEN";
+
+  // =========================================================================
+  // 2. KONFIGURATION: 5 KATIONEN & 6 ANIONEN (Spalten B bis L in Excel)
+  // =========================================================================
+  const CATIONS = ["Na⁺", "Ca²⁺", "K⁺", "Mg²⁺", "NH₄⁺"];
+  const ANIONS  = ["Cl⁻", "SO₄²⁻", "Acetat", "CO₃²⁻", "NO₃⁻", "PO₄³⁻"];
+  const ALL_IONS = [...CATIONS, ...ANIONS];
+
+  const SALT = "Labor-Analytik-2026-Key";
+  const STORAGE_KEY = "ionenanalyse_abgaben_v1";
+
+  // =========================================================================
+  // 3. HIER DEN GENERIERTEN PROBEN-BLOCK AUS DEM LEHRER-SETUP EINFÜGEN
+  // =========================================================================
+  const SAMPLES = {
+    // Test-Probe 101 = Na+, K+, Cl-
+    "101": sha256(`${SALT}:101:10100100000`)
+  };
+
+  // =========================================================================
+  // REINE JS SHA-256 FUNKTION
+  // =========================================================================
+  function sha256(str) {
+    const ascii = unescape(encodeURIComponent(str));
+    function rightRotate(v, a) { return (v >>> a) | (v << (32 - a)); }
+    const mathPow = Math.pow, maxWord = mathPow(2, 32);
+    const words = [], asciiBitLength = ascii.length * 8;
+    if (!sha256.h) {
+      sha256.h = []; sha256.k = [];
+      let p = 0; const comp = {};
+      for (let c = 2; p < 64; c++) {
+        if (!comp[c]) {
+          for (let i = 0; i < 313; i += c) comp[i] = c;
+          sha256.h[p] = (mathPow(c, 0.5) * maxWord) | 0;
+          sha256.k[p++] = (mathPow(c, 1 / 3) * maxWord) | 0;
+        }
+      }
+    }
+    let hash = sha256.h.slice(0, 8);
+    const k = sha256.k;
+    let padded = ascii + '\x80';
+    while (padded.length % 64 - 56) padded += '\x00';
+    for (let i = 0; i < padded.length; i++) {
+      words[i >> 2] |= padded.charCodeAt(i) << ((3 - i) % 4) * 8;
+    }
+    words[words.length] = (asciiBitLength / maxWord) | 0;
+    words[words.length] = asciiBitLength;
+    for (let j = 0; j < words.length;) {
+      const w = words.slice(j, j += 16), oldHash = hash.slice(0, 8);
+      for (let i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+        const t1 = hash[7]
+          + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+          + ((e & hash[5]) ^ ((~e) & hash[6]))
+          + k[i]
+          + (w[i] = (i < 16) ? w[i] : (
+              w[i - 16]
+              + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+              + w[i - 7]
+              + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+            ) | 0);
+        const t2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(t1 + t2) | 0].concat(hash);
+        hash[4] = (hash[4] + t1) | 0;
+      }
+      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    let res = '';
+    for (let i = 0; i < 8; i++) {
+      for (let j = 3; j + 1; j--) {
+        const b = (hash[i] >> (j * 8)) & 255;
+        res += ((b < 16) ? '0' : '') + b.toString(16);
+      }
+    }
+    return res;
+  }
+
+  // =========================================================================
+  // SPEICHER-SPERRE (localStorage)
+  // =========================================================================
+  function getSubmittedSamples() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function saveSubmittedSample(sampleId, record) {
+    try {
+      const store = getSubmittedSamples();
+      store[sampleId] = record;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    } catch {
+      // Falls privater Modus localStorage blockiert, läuft Auswertung trotzdem weiter
+    }
+  }
+
+  function clearDeviceLocks() {
+    localStorage.removeItem(STORAGE_KEY);
+    alert("Alle Abgabe-Sperren auf diesem Gerät wurden zurückgesetzt.");
+  }
+
+  // =========================================================================
+  // UI, AUSWERTUNG & GOOGLE-SHEET-ÜBERTRAGUNG
+  // =========================================================================
+  const selectedState = new Array(ALL_IONS.length).fill(0);
+
+  function renderButtons() {
+    const catGrid = document.getElementById("cationGrid");
+    const anGrid = document.getElementById("anionGrid");
+    CATIONS.forEach((ion, idx) => catGrid.appendChild(createIonBtn(ion, idx)));
+    ANIONS.forEach((ion, idx) => anGrid.appendChild(createIonBtn(ion, idx + CATIONS.length)));
+  }
+
+  function createIonBtn(label, index) {
+    const btn = document.createElement("div");
+    btn.className = "ion-btn";
+    btn.textContent = label;
+    btn.onclick = () => {
+      selectedState[index] = selectedState[index] ? 0 : 1;
+      btn.classList.toggle("selected", selectedState[index] === 1);
+    };
+    return btn;
+  }
+
+  function evaluateSample() {
+    const name = document.getElementById("studentName").value.trim();
+    const sampleId = document.getElementById("sampleId").value.trim();
+
+    if (!name || !sampleId) {
+      alert("Bitte Name/Gruppe und Probennummer eingeben.");
+      return;
+    }
+
+    // 1. Prüfen, ob diese Probennummer auf diesem Gerät bereits abgegeben wurde
+    const previous = getSubmittedSamples()[sampleId];
+    if (previous) {
+      renderResultCard(previous, true);
+      return;
+    }
+
+    const targetHash = SAMPLES[sampleId];
+    if (!targetHash) {
+      alert("Unbekannte Probennummer! Bitte Eingabe prüfen.");
+      return;
+    }
+
+    // Sicherheitsabfrage vor verbindlicher Abgabe
+    const chosen = ALL_IONS.filter((_, i) => selectedState[i] === 1).join(", ") || "Keine Ionen";
+    if (!confirm(`Probe ${sampleId} verbindlich absenden?\n\nDeine Auswahl: ${chosen}\n\n(Pro Probennummer ist nur 1 Versuch möglich.)`)) {
+      return;
+    }
+
+    const userMask = selectedState.reduce((acc, bit, i) => acc | (bit << i), 0);
+    let foundErrors = 11;
+    let correctMask = 0;
+
+    outer:
+    for (let dist = 0; dist <= 11; dist++) {
+      for (let candidate = 0; candidate < 2048; candidate++) {
+        if (popcount(candidate ^ userMask) === dist) {
+          const bitString = maskToBitString(candidate);
+          if (sha256(`${SALT}:${sampleId}:${bitString}`) === targetHash) {
+            foundErrors = dist;
+            correctMask = candidate;
+            break outer;
+          }
+        }
+      }
+    }
+
+    const grade = Math.min(6, 1 + foundErrors);
+    const correctIons = ALL_IONS.filter((_, i) => (correctMask & (1 << i)) !== 0);
+    const missing = ALL_IONS.filter((_, i) => (correctMask & (1 << i)) !== 0 && selectedState[i] === 0);
+    const extra = ALL_IONS.filter((_, i) => (correctMask & (1 << i)) === 0 && selectedState[i] === 1);
+    const time = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+    const sig = sha256(`${SALT}|${name}|${sampleId}|${grade}`).slice(0, 8).toUpperCase();
+
+    const record = {
+      name,
+      sampleId,
+      errors: foundErrors,
+      grade,
+      chosen,
+      correct: correctIons.join(", ") || "Keine Ionen",
+      missing: missing.join(", "),
+      extra: extra.join(", "),
+      time,
+      sig
+    };
+
+    // Lokal sperren & Ergebnis anzeigen + an Google-Tabelle senden
+    saveSubmittedSample(sampleId, record);
+    renderResultCard(record, false);
+    sendToGoogleSheet(record);
+  }
+
+  function popcount(n) {
+    let c = 0;
+    while (n) { n &= n - 1; c++; }
+    return c;
+  }
+
+  function maskToBitString(mask) {
+    let s = "";
+    for (let i = 0; i < 11; i++) s += (mask & (1 << i)) ? "1" : "0";
+    return s;
+  }
+
+  function sendToGoogleSheet(payload) {
+    const statusEl = document.getElementById("syncStatus");
+    if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("HIER_DEINE")) {
+      statusEl.style.display = "none";
+      return;
+    }
+    statusEl.style.display = "block";
+    statusEl.style.background = "#eff6ff";
+    statusEl.style.color = "var(--primary)";
+    statusEl.textContent = "Ergebnis wird an die Lehrkraft übermittelt...";
+
+    fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    })
+    .then(() => {
+      statusEl.style.background = "#dcfce7";
+      statusEl.style.color = "#15803d";
+      statusEl.textContent = "Ergebnis erfolgreich an die Lehrkraft gesendet.";
+    })
+    .catch(() => {
+      statusEl.style.background = "#fee2e2";
+      statusEl.style.color = "#b91c1c";
+      statusEl.textContent = "Übertragung fehlgeschlagen (Offline?). Bitte Prüf-Quittung vorzeigen.";
+    });
+  }
+
+  function renderResultCard(rec, isLockedReplay) {
+    document.getElementById("lockBanner").style.display = isLockedReplay ? "block" : "none";
+    if (isLockedReplay) {
+      document.getElementById("syncStatus").style.display = "none";
+    }
+
+    document.getElementById("resName").textContent = rec.name;
+    document.getElementById("resSample").textContent = rec.sampleId;
+
+    const badge = document.getElementById("gradeBadge");
+    badge.textContent = `Note ${rec.grade}`;
+    badge.className = `grade-badge grade-${rec.grade}`;
+
+    document.getElementById("errorText").textContent =
+      rec.errors === 0 ? "0 Fehler – Perfekt!" :
+      rec.errors === 1 ? "1 Fehler" : `${rec.errors} Fehler`;
+
+    document.getElementById("selectedSummary").textContent = `Deine Eingabe: ${rec.chosen}`;
+    document.getElementById("solutionBox").innerHTML =
+      `<strong>Richtige Lösung (Probe ${rec.sampleId}):</strong><br>${rec.correct}`;
+
+    const diffBox = document.getElementById("diffBox");
+    if (rec.errors > 0) {
+      const parts = [];
+      if (rec.missing) parts.push(`<strong>Übersehen (−):</strong> ${rec.missing}`);
+      if (rec.extra) parts.push(`<strong>Zu viel angegeben (+):</strong> ${rec.extra}`);
+      diffBox.innerHTML = parts.join("<br>");
+      diffBox.style.display = "block";
+    } else {
+      diffBox.style.display = "none";
+    }
+
+    document.getElementById("receiptBox").innerHTML =
+      `<strong>Prüf-Quittung (für Lehrkraft):</strong><br>` +
+      `${rec.time} Uhr | ${rec.name} | Probe ${rec.sampleId} | Fehler: ${rec.errors} | <strong>Note: ${rec.grade}</strong> | Code: <code>${rec.sig}</code>`;
+
+    document.getElementById("resultCard").style.display = "block";
+    document.getElementById("resultCard").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function copyReceipt() {
+    const text = document.getElementById("receiptBox").innerText.replace("Prüf-Quittung (für Lehrkraft):\n", "");
+    navigator.clipboard.writeText(text).then(() => alert("Ergebniszeile kopiert!"));
+  }
+
+  function resetForm() {
+    selectedState.fill(0);
+    document.querySelectorAll(".ion-btn").forEach(b => b.classList.remove("selected"));
+    document.getElementById("sampleId").value = "";
+    document.getElementById("resultCard").style.display = "none";
+  }
+
+  function toggleAdmin() {
+    const p = document.getElementById("adminPanel");
+    p.style.display = p.style.display === "block" ? "none" : "block";
+  }
+
+  function generateHashes() {
+    const lines = document.getElementById("excelPaste").value.trim().split(/\r?\n/);
+    const out = [];
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const cols = line.split(/\t|;/);
+      const id = cols[0].trim();
+      let bits = "";
+      for (let i = 1; i <= 11; i++) {
+        const v = (cols[i] || "").trim();
+        bits += (v !== "" && v !== "0") ? "1" : "0";
+      }
+      const hash = sha256(`${SALT}:${id}:${bits}`);
+      out.push(`    "${id}": "${hash}",`);
+    }
+    document.getElementById("hashOutput").value = "  const SAMPLES = {\n" + out.join("\n") + "\n  };";
+  }
+
+  renderButtons();
+</script>
+</body>
+</html>
